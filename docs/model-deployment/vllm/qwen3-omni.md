@@ -8,12 +8,16 @@ Qwen3-Omni-30B-A3B-Instruct 是通义千问的全模态 MoE 模型，总参数�
 
 | 模型 | 量化方式 | 框架版本 | 硬件型号 | 显存容量 | 卡数 | 部署方式 | 网卡型号 | 启动命令 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Qwen/Qwen3-Omni-30B-A3B-Instruct](https://modelscope.cn/models/Qwen/Qwen3-Omni-30B-A3B-Instruct) | BF16 | [0.29.0](../docker_images.md) | BW1000 | 64G | 2 | IFB TP2 | mlx | [**`>_`**](#bw1000-2x-tp2-mlx) |
-| [Qwen/Qwen3-Omni-30B-A3B-Instruct](https://modelscope.cn/models/Qwen/Qwen3-Omni-30B-A3B-Instruct) | BF16 | [0.29.0](../docker_images.md) | BW1100 | 144G | 1 | IFB TP1 | mlx | [**`>_`**](#bw1100-1x-tp1-mlx) |
+| [Qwen/Qwen3-Omni-30B-A3B-Instruct](https://modelscope.cn/models/Qwen/Qwen3-Omni-30B-A3B-Instruct) | BF16 | [0.33.0rc1](../docker_images.md) | BW1000 | 64G | 2 | IFB TP2 | mlx | [**`>_`**](#bw1000-2x-tp2-mlx) |
+| [Qwen/Qwen3-Omni-30B-A3B-Instruct](https://modelscope.cn/models/Qwen/Qwen3-Omni-30B-A3B-Instruct) | BF16 | [0.33.0rc1](../docker_images.md) | BW1100 | 144G | 1 | IFB TP1 | mlx | [**`>_`**](#bw1100-1x-tp1-mlx) |
 
 ## 部署准备
 
-在 HCU 版 vLLM-Omni [0.29.0](../docker_images.md) 环境中，选择下方一种配置，在同一目录创建 YAML 并启动服务。请先确认所选设备空闲。若使用本地权重，请把启动命令和请求中的模型名同步替换为本地路径。
+在 HCU 版 vLLM-Omni [0.33.0rc1](../docker_images.md) 环境中，选择下方一种配置，在同一目录创建 YAML 并启动服务。请先确认所选设备空闲。若使用本地权重，请把启动命令和请求中的模型名同步替换为本地路径。
+
+```bash
+docker pull 10.16.1.152:5000/jenkins/model_test_env/vllm-omni:0.33.0rc1-ubuntu22.04-dtk2610-py3.12-20261221-2227
+```
 
 如需指定物理卡，在启动服务前设置 `HIP_VISIBLE_DEVICES`。例如，使用物理卡 2、3 时执行 `export HIP_VISIBLE_DEVICES=2,3`，双卡 YAML 中仍使用逻辑编号 `devices: "0,1"` 和 `tensor_parallel_size: 2`。如果运行环境已经分配可见设备，无需重复设置。
 
@@ -39,7 +43,7 @@ stages:
     enforce_eager: false
     async_scheduling: false
     moe_backend: aiter
-    attention_backend: FLASH_ATTN_CLASSIC
+    attention_backend: FLASH_ATTN
     default_sampling_params:
       temperature: 0.4
       top_p: 0.9
@@ -57,6 +61,7 @@ YAML
 export VLLM_HCU_USE_CUSTOM_OPS=1
 export VLLM_ROCM_USE_AITER=1
 export VLLM_ROCM_USE_AITER_MOE=1
+export VLLM_ROCM_USE_AITER_RMSNORM=0
 export VLLM_HCU_USE_FLASH_ATTN=1
 export VLLM_HCU_USE_FLASH_ATTN_UNIFIED=1
 export VLLM_HCU_USE_AITER_MOE_CONFIG=1
@@ -65,6 +70,7 @@ export VLLM_HCU_USE_AITER_SAMPLER=1
 vllm serve Qwen/Qwen3-Omni-30B-A3B-Instruct \
   --omni \
   --host 0.0.0.0 \
+  --stage-init-timeout 900 \
   --deploy-config ./qwen3_omni_moe_thinking_tp2.yaml
 ```
 
@@ -88,7 +94,7 @@ stages:
     enforce_eager: false
     async_scheduling: false
     moe_backend: aiter
-    attention_backend: FLASH_ATTN_CLASSIC
+    attention_backend: FLASH_ATTN
     default_sampling_params:
       temperature: 0.4
       top_p: 0.9
@@ -106,6 +112,7 @@ YAML
 export VLLM_HCU_USE_CUSTOM_OPS=1
 export VLLM_ROCM_USE_AITER=1
 export VLLM_ROCM_USE_AITER_MOE=1
+export VLLM_ROCM_USE_AITER_RMSNORM=0
 export VLLM_HCU_USE_FLASH_ATTN=1
 export VLLM_HCU_USE_FLASH_ATTN_UNIFIED=1
 export VLLM_HCU_USE_AITER_MOE_CONFIG=1
@@ -114,6 +121,7 @@ export VLLM_HCU_USE_AITER_SAMPLER=1
 vllm serve Qwen/Qwen3-Omni-30B-A3B-Instruct \
   --omni \
   --host 0.0.0.0 \
+  --stage-init-timeout 900 \
   --deploy-config ./qwen3_omni_moe_thinking_tp1.yaml
 ```
 
